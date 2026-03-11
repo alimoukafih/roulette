@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Roulette</title>
+
+    <style>
+        body{
+            background:#220000;
+            color:white;
+            font-family:Arial;
+            text-align:center;
+        }
+
+        h1{
+            margin-top:40px;
+        }
+
+        .roulette-box{
+            margin-top:40px;
+            padding:30px;
+            background:#330000;
+            width:500px;
+            margin:auto;
+            border-radius:10px;
+        }
+
+        select, input[type=number]{
+            padding:10px;
+            font-size:16px;
+            margin:5px 0;
+        }
+
+        button{
+            padding:10px 20px;
+            font-size:16px;
+            margin-top:10px;
+            cursor:pointer;
+            background:red;
+            color:white;
+            border:none;
+            border-radius:5px;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .result{
+            margin-top:20px;
+            font-size:20px;
+            white-space: pre-line;
+        }
+
+        /* Contenitore roulette */
+        .roulette-container {
+            width: 400px;
+            height: 400px;
+            margin: 50px auto;
+            position: relative;
+        }
+
+        /* Ruota */
+        .roulette-wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: #220000;
+            position: relative;
+            border: 10px solid #fff;
+            box-shadow: 0 0 20px #000 inset;
+            overflow: visible;
+        }
+
+        /* Numeri posizionati correttamente sul bordo */
+        .number {
+            width: 30px;
+            height: 30px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            margin-left: -15px;
+            margin-top: -15px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            font-weight: bold;
+            font-size: 12px;
+            color: white;
+            transform-origin: center 170px;
+        }
+
+        /* Colori */
+        .number.red { background: red; }
+        .number.black { background: black; }
+        .number.green { background: green; }
+
+        /* Pallina */
+        .ball {
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            margin: -10px;
+            box-shadow: 0 0 10px gold;
+            transition: transform 5s cubic-bezier(0.25, 0.1, 0.15, 1);
+            transform: rotate(0deg) translateX(150px) rotate(0deg);
+            z-index: 10;
+        }
+
+        /* Classe per rimuovere temporaneamente la transizione */
+        .no-transition {
+            transition: none !important;
+        }
+    </style>
+
+</head>
+<body>
+
+<h1>ROULETTE</h1>
+
+<div class="roulette-box">
+
+    <form id="rouletteForm" onsubmit="spin(); return false;">
+
+        <p>Seleziona un numero singolo (0-36):</p>
+        <select id="singleNumber">
+            <% for(var i=0; i<=36; i++) { %>
+                <option value="<%= i %>"><%= i %></option>
+            <% } %>
+        </select>
+
+        <p>Seleziona un gruppo di 4 numeri:</p>
+        <select id="fourNumbers">
+            <option value="0,1,2,3">0,1,2,3</option>
+            <option value="4,5,6,7">4,5,6,7</option>
+            <option value="8,9,10,11">8,9,10,11</option>
+            <option value="12,13,14,15">12,13,14,15</option>
+            <option value="16,17,18,19">16,17,18,19</option>
+            <option value="20,21,22,23">20,21,22,23</option>
+            <option value="24,25,26,27">24,25,26,27</option>
+            <option value="28,29,30,31">28,29,30,31</option>
+            <option value="32,33,34,35">32,33,34,35</option>
+        </select>
+
+        <p>Seleziona un colore:</p>
+        <select id="color">
+            <option value="red">Rosso</option>
+            <option value="black">Nero</option>
+        </select>
+
+        <p>Seleziona Pari/Dispari:</p>
+        <select id="evenOdd">
+            <option value="even">Pari</option>
+            <option value="odd">Dispari</option>
+        </select>
+
+        <p>Inserisci importo della puntata:</p>
+        <input id="betAmount" type="number" min="1" value="10">
+
+        <br>
+        <button type="submit">Gira la roulette</button>
+
+    </form>
+
+    <div class="roulette-container">
+        <div class="roulette-wheel" id="wheel">
+            <% 
+            const rouletteNumbers = [
+                {num:0,color:"green"},
+                {num:32,color:"red"}, {num:15,color:"black"}, {num:19,color:"red"}, {num:4,color:"black"},
+                {num:21,color:"red"}, {num:2,color:"black"}, {num:25,color:"red"}, {num:17,color:"black"},
+                {num:34,color:"red"}, {num:6,color:"black"}, {num:27,color:"red"}, {num:13,color:"black"},
+                {num:36,color:"red"}, {num:11,color:"black"}, {num:30,color:"red"}, {num:8,color:"black"},
+                {num:23,color:"red"}, {num:10,color:"black"}, {num:5,color:"red"}, {num:24,color:"black"},
+                {num:16,color:"red"}, {num:33,color:"black"}, {num:1,color:"red"}, {num:20,color:"black"},
+                {num:14,color:"red"}, {num:31,color:"black"}, {num:9,color:"red"}, {num:22,color:"black"},
+                {num:18,color:"red"}, {num:29,color:"black"}, {num:7,color:"red"}, {num:28,color:"black"},
+                {num:12,color:"red"}, {num:35,color:"black"}, {num:3,color:"red"}, {num:26,color:"black"}
+            ];
+            const totalNumbers = rouletteNumbers.length;
+            const angleStep = 360 / totalNumbers;
+            %>
+
+            <% rouletteNumbers.forEach((n,i)=>{ %>
+                <div 
+                    class="number <%= n.color %>" 
+                    data-angle="<%= i*angleStep %>"
+                    data-num="<%= n.num %>"
+                >
+                    <%= n.num %>
+                </div>
+            <% }) %>
+
+            <div class="ball" id="ball"></div>
+        </div>
+    </div>
+
+    <div class="result" id="result"></div>
+
+</div>
+
+<script>
+    // Posiziona i numeri sulla ruota
+    document.querySelectorAll('.number').forEach(function(el){
+        const angle = el.getAttribute('data-angle');
+        el.style.transform = `rotate(${angle}deg) translateY(-170px) rotate(-${angle}deg)`;
+    });
+
+    // Array dei numeri della roulette in ordine (senso orario)
+    const rouletteNumbers = [
+        0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 
+        24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26
+    ];
+
+    // Variabile per tracciare se è il primo giro
+    let firstSpin = true;
+
+    // Mappa per trovare l'indice corretto di ogni numero
+    function getNumberIndex(num) {
+        return rouletteNumbers.indexOf(parseInt(num));
+    }
+
+    // Funzione per resettare la posizione della pallina
+    function resetBallPosition() {
+        const ball = document.getElementById('ball');
+        // Rimuovi temporaneamente la transizione
+        ball.classList.add('no-transition');
+        // Riporta la pallina alla posizione iniziale
+        ball.style.transform = 'rotate(0deg) translateX(150px) rotate(0deg)';
+        // Forza il reflow
+        void ball.offsetHeight;
+        // Riattiva la transizione
+        ball.classList.remove('no-transition');
+    }
+
+    function spin(){
+        // Disabilita il pulsante durante l'animazione
+        document.querySelector('button').disabled = true;
+        
+        // Legge le puntate dell'utente
+        var singleNumber = document.getElementById("singleNumber").value;
+        var fourNumbers = document.getElementById("fourNumbers").value.split(',');
+        var colorBet = document.getElementById("color").value;
+        var evenOddBet = document.getElementById("evenOdd").value;
+        var betAmount = parseFloat(document.getElementById("betAmount").value) || 0;
+
+        // Resetta la posizione della pallina prima di ogni nuovo giro (tranne il primo)
+        if (!firstSpin) {
+            resetBallPosition();
+        }
+        firstSpin = false;
+
+        // Invio al server
+        fetch("/api/spin", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                singleNumber: singleNumber,
+                fourNumbers: fourNumbers,
+                color: colorBet,
+                evenOdd: evenOddBet
+            })
+        })
+        .then(function(response){
+            return response.json();
+        })
+        .then(function(data){
+            // Trova l'indice del numero estratto
+            const resultNumber = parseInt(data.result);
+            const numberIndex = getNumberIndex(resultNumber);
+            
+            // Ogni numero occupa un angolo di circa 9.73 gradi (360/37)
+            const anglePerNumber = 360 / 37;
+            
+            // L'angolo base per questo numero (partendo dallo 0 in alto)
+            // Nota: 0 è in alto (angolo -90 gradi per compensare l'orientamento)
+            let baseAngle = (numberIndex * anglePerNumber) - 90;
+            
+            // Normalizza l'angolo tra 0 e 360
+            baseAngle = ((baseAngle % 360) + 360) % 360;
+            
+            // Aggiungi 3 giri completi (1080 gradi) per l'animazione
+            const extraSpins = 1080; // 3 giri completi
+            const finalAngle = extraSpins + baseAngle;
+            
+            // Applica l'animazione alla pallina
+            const ball = document.getElementById('ball');
+            
+            // Piccolo ritardo per assicurarsi che il reset sia completo
+            setTimeout(function() {
+                ball.style.transform = `rotate(${finalAngle}deg) translateX(150px) rotate(-${finalAngle}deg)`;
+            }, 50);
+            
+            // Mostra un messaggio di attesa
+            document.getElementById("result").innerText = "La pallina sta girando...";
+            
+            // Dopo l'animazione, mostra il risultato
+            setTimeout(function() {
+                var text = "Numero uscito: " + data.result + " (" + data.color + ")\n\n";
+
+                var totalWin = 0;
+                var wins = [];
+
+                if(data.singleWin){
+                    wins.push("Hai vinto sul numero singolo!");
+                    totalWin += betAmount * 35;
+                }
+                if(data.fourWin){
+                    wins.push("Hai vinto sul gruppo di 4 numeri!");
+                    totalWin += betAmount * 8;
+                }
+                if(data.colorWin){
+                    wins.push("Hai vinto sul colore!");
+                    totalWin += betAmount * 1;
+                }
+                if(data.evenOddWin){
+                    wins.push("Hai vinto su pari/dispari!");
+                    totalWin += betAmount * 1;
+                }
+
+                if(wins.length > 0){
+                    text += wins.join("\n") + "\n";
+                    text += "Vincita totale: " + totalWin + "€";
+                } else {
+                    text += "Hai perso tutte le puntate\n";
+                    text += "Perdita totale: " + betAmount + "€";
+                }
+
+                document.getElementById("result").innerText = text;
+                
+                // Riabilita il pulsante
+                document.querySelector('button').disabled = false;
+            }, 5000); // Aspetta 5 secondi
+        })
+        .catch(function(err){
+            document.getElementById("result").innerText = "Errore: " + err;
+            document.querySelector('button').disabled = false;
+        });
+    }
+</script>
+
+</body>
+</html>
